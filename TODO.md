@@ -9,7 +9,7 @@
         - prezzo futuro
 3. Allenare e confrontare modelli diversi:
     1. definire una baseline contro la quale testare i modelli (basta qualcosa di banale tipo 50% delle volte up, 50% down, oppure sempre up etc), giusto per vedere se il modello fa meglio del caso
-    2. costruire dataset per il training, adeguato al task che scegliamo
+    2. costruire dataset per il training, adeguato al task che scegliamo - EDA (exploratory data analysis)
     3. training, diversi modelli, testing
 4. sentiment analysis?
 5. Interfaccia Web e api Rest con Flask

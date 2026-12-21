@@ -1,0 +1,1935 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stock Movement Predictor</title>
+  <style>
+    :root {
+      --bg-app: #0c1018;
+      --bg-surface: #121824;
+      --bg-subtle: #171f2e;
+      --bg-hover: #1e283b;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-subtle: rgba(148, 163, 184, 0.08);
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+
+      --buy: #10b981;
+      --buy-soft: rgba(16, 185, 129, 0.12);
+      --buy-border: rgba(16, 185, 129, 0.32);
+
+      --hold: #f59e0b;
+      --hold-soft: rgba(245, 158, 11, 0.12);
+      --hold-border: rgba(245, 158, 11, 0.32);
+
+      --sell: #ef4444;
+      --sell-soft: rgba(239, 68, 68, 0.12);
+      --sell-border: rgba(239, 68, 68, 0.32);
+
+      --chart-grid: rgba(148, 163, 184, 0.08);
+      --chart-ma: #a78bfa;
+      --chart-forecast: #38bdf8;
+
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 7px;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+    }
+
+    [data-theme="light"] {
+      --bg-app: #f5f7fb;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-hover: #eef2f7;
+      --border: rgba(15, 23, 42, 0.1);
+      --border-subtle: rgba(15, 23, 42, 0.06);
+
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.1);
+
+      --buy: #059669;
+      --buy-soft: rgba(5, 150, 105, 0.1);
+      --buy-border: rgba(5, 150, 105, 0.3);
+
+      --hold: #d97706;
+      --hold-soft: rgba(217, 119, 6, 0.1);
+      --hold-border: rgba(217, 119, 6, 0.3);
+
+      --sell: #dc2626;
+      --sell-soft: rgba(220, 38, 38, 0.1);
+      --sell-border: rgba(220, 38, 38, 0.3);
+
+      --chart-grid: rgba(15, 23, 42, 0.06);
+      --chart-ma: #7c3aed;
+      --chart-forecast: #0284c7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .up { color: var(--buy); }
+    .down { color: var(--sell); }
+    .flat { color: var(--hold); }
+
+    /* ---------- Top Bar ---------- */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: color-mix(in srgb, var(--bg-surface) 90%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-right: 4px;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .ticker-selector-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 7px 12px;
+      min-width: 230px;
+      transition: border-color 0.15s ease;
+    }
+
+    .ticker-selector-wrap:focus-within {
+      border-color: var(--accent);
+    }
+
+    .ticker-selector-wrap svg {
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .ticker-select {
+      appearance: none;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 600;
+      width: 100%;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .ticker-select option {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+    }
+
+    .ticker-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .ticker-pills::-webkit-scrollbar { display: none; }
+
+    .ticker-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .ticker-pill:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .ticker-pill.active {
+      background: var(--bg-subtle);
+      border-color: var(--border);
+      color: var(--text-primary);
+    }
+
+    .pill-chg {
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      margin-left: auto;
+      transition: all 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    /* ---------- Main Layout ---------- */
+    .container {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr) 290px;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-header {
+      padding: 16px 20px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .card-body {
+      padding: 4px 20px 20px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* ---------- Left Panel: General Chart Info ---------- */
+    .price-hero {
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hero-symbol {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-exchange {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .hero-company {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+
+    .hero-price-row {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hero-price {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .hero-delta {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .hero-window-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .stats-highlight-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: var(--bg-subtle);
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+    }
+
+    .stat-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .stat-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .kv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .kv-key { color: var(--text-secondary); }
+    .kv-val { font-weight: 600; color: var(--text-primary); }
+
+    /* ---------- Center Panel: Chart ---------- */
+    .chart-controls-bar {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .timeframe-group {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .tf-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tf-btn:hover { color: var(--text-primary); }
+    .tf-btn.active {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    .chart-toggles {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .toggle-chip {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .toggle-chip:hover {
+      color: var(--text-primary);
+      background: var(--bg-subtle);
+    }
+
+    .toggle-chip.active {
+      background: var(--bg-subtle);
+      border-color: var(--border);
+      color: var(--text-primary);
+    }
+
+    .swatch {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .chart-stage {
+      position: relative;
+      flex: 1;
+      min-height: 400px;
+      padding: 14px 20px 16px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ohlc-readout {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      margin-bottom: 10px;
+      color: var(--text-secondary);
+    }
+
+    .ohlc-item span {
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 340px;
+    }
+
+    #priceChart {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: color-mix(in srgb, var(--bg-surface) 96%, transparent);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      font-size: 11.5px;
+      opacity: 0;
+      transition: opacity 0.08s ease;
+      z-index: 10;
+      min-width: 160px;
+    }
+
+    .chart-tooltip.visible { opacity: 1; }
+    .tt-date {
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 5px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .tt-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      margin-top: 2px;
+    }
+    .tt-row span:first-child { color: var(--text-muted); }
+
+    /* ---------- Right Panel: Simplified Model Signal ---------- */
+    .signal-hero {
+      border-radius: var(--radius-md);
+      padding: 22px 16px;
+      text-align: center;
+      border: 1px solid var(--border);
+    }
+
+    .signal-hero.buy {
+      background: var(--buy-soft);
+      border-color: var(--buy-border);
+    }
+    .signal-hero.hold {
+      background: var(--hold-soft);
+      border-color: var(--hold-border);
+    }
+    .signal-hero.sell {
+      background: var(--sell-soft);
+      border-color: var(--sell-border);
+    }
+
+    .signal-verdict {
+      font-size: 36px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      line-height: 1.05;
+    }
+
+    .signal-hero.buy .signal-verdict { color: var(--buy); }
+    .signal-hero.hold .signal-verdict { color: var(--hold); }
+    .signal-hero.sell .signal-verdict { color: var(--sell); }
+
+    .signal-confidence {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-top: 6px;
+    }
+
+    .signal-rationale {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .prob-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .section-mini-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .prob-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .prob-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .prob-bar-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      overflow: hidden;
+    }
+
+    .prob-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+    .prob-bar-fill.buy { background: var(--buy); }
+    .prob-bar-fill.hold { background: var(--hold); }
+    .prob-bar-fill.sell { background: var(--sell); }
+
+    .signal-footer {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .target-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 13px;
+    }
+
+    .model-select {
+      width: 100%;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+    }
+
+    /* ---------- Bottom Section: News & Sentiment ---------- */
+    .news-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .sentiment-summary {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .sent-bar-mini {
+      width: 84px;
+      height: 6px;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      background: var(--bg-subtle);
+    }
+
+    .news-grid {
+      padding: 18px 20px 20px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .news-card {
+      background: var(--bg-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: background 0.15s ease;
+    }
+
+    .news-card:hover {
+      background: var(--bg-hover);
+    }
+
+    .news-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .news-source {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .news-source strong {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .sent-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .sent-badge.positive { background: var(--buy-soft); color: var(--buy); }
+    .sent-badge.neutral  { background: var(--hold-soft); color: var(--hold); }
+    .sent-badge.negative { background: var(--sell-soft); color: var(--sell); }
+
+    .news-headline {
+      font-size: 14px;
+      font-weight: 650;
+      line-height: 1.38;
+      color: var(--text-primary);
+    }
+
+    .news-excerpt {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.48;
+    }
+
+    /* ---------- Footnote Disclaimer ---------- */
+    .footnote {
+      max-width: 760px;
+      margin: 4px auto 32px;
+      padding: 0 24px;
+      text-align: center;
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: var(--text-muted);
+      opacity: 0.78;
+    }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 1160px) {
+      .workspace-grid {
+        grid-template-columns: 260px minmax(0, 1fr);
+      }
+      .signal-panel {
+        grid-column: 1 / -1;
+      }
+      .signal-panel .card-body {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 20px;
+        align-items: start;
+      }
+      .signal-footer {
+        margin-top: 0;
+        padding-top: 0;
+        border-top: none;
+      }
+      .news-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 820px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .signal-panel .card-body {
+        grid-template-columns: 1fr;
+      }
+      .news-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== TOP BAR & TICKER SELECTOR ==================== -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">SP</div>
+        <span class="brand-title">Stock Movement Predictor</span>
+      </div>
+
+      <div class="ticker-selector-wrap">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <select id="tickerSelect" class="ticker-select" aria-label="Select ticker"></select>
+      </div>
+
+      <div id="tickerPills" class="ticker-pills" role="tablist" aria-label="Quick ticker switcher"></div>
+
+      <button id="themeToggle" class="icon-btn" title="Toggle Dark / Light theme" aria-label="Toggle theme">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="5"></circle>
+          <line x1="12" y1="1" x2="12" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="23"></line>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+          <line x1="1" y1="12" x2="3" y2="12"></line>
+          <line x1="21" y1="12" x2="23" y2="12"></line>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="container">
+    <section class="workspace-grid">
+
+      <!-- ========== LEFT: GENERAL CHART INFO ========== -->
+      <aside class="card" aria-label="Chart overview">
+        <div class="card-header">
+          <span class="card-title">Overview</span>
+          <span id="statsWindowBadge" class="hero-exchange mono">3M</span>
+        </div>
+
+        <div class="card-body">
+          <div class="price-hero">
+            <div class="hero-top">
+              <span id="heroSymbol" class="hero-symbol mono">AAPL</span>
+              <span id="heroExchange" class="hero-exchange">NASDAQ</span>
+            </div>
+            <div id="heroCompany" class="hero-company">Apple Inc.</div>
+            <div class="hero-price-row">
+              <span id="heroPrice" class="hero-price mono">$228.45</span>
+              <span id="heroDelta" class="hero-delta mono up">+6.42%</span>
+            </div>
+            <div id="heroWindowNote" class="hero-window-note">3M change: +$13.78</div>
+          </div>
+
+          <div class="stats-highlight-grid">
+            <div class="stat-box">
+              <div class="stat-label">Highest</div>
+              <div id="statHigh" class="stat-value mono">$234.10</div>
+              <div id="statHighDate" class="stat-sub">Dec 16, 2026</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Lowest</div>
+              <div id="statLow" class="stat-value mono">$209.85</div>
+              <div id="statLowDate" class="stat-sub">Oct 08, 2026</div>
+            </div>
+          </div>
+
+          <div class="kv-list">
+            <div class="kv-row">
+              <span class="kv-key">Open</span>
+              <span id="statOpen" class="kv-val mono">$214.67</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Period Average</span>
+              <span id="statAvg" class="kv-val mono">$221.34</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Avg. Volume</span>
+              <span id="statVol" class="kv-val mono">54.2M</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Volatility</span>
+              <span id="statVolatility" class="kv-val mono">18.4%</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">52-Week Range</span>
+              <span id="stat52w" class="kv-val mono">$168.2 – $237.5</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- ========== CENTER: PRICE CHART + TIMEFRAME ========== -->
+      <section class="card" aria-label="Ticker price chart">
+        <div class="chart-controls-bar">
+          <div id="timeframeGroup" class="timeframe-group" role="group" aria-label="Time window">
+            <button class="tf-btn" data-tf="1D">1D</button>
+            <button class="tf-btn" data-tf="1W">1W</button>
+            <button class="tf-btn" data-tf="1M">1M</button>
+            <button class="tf-btn active" data-tf="3M">3M</button>
+            <button class="tf-btn" data-tf="6M">6M</button>
+            <button class="tf-btn" data-tf="1Y">1Y</button>
+          </div>
+
+          <div class="chart-toggles">
+            <button id="toggleStyle" class="toggle-chip" title="Toggle Area / Candlesticks">
+              <span id="styleLabel">Candles</span>
+            </button>
+            <button id="toggleMA" class="toggle-chip active" title="Toggle 20-period moving average">
+              <span class="swatch" style="background: var(--chart-ma);"></span>
+              SMA 20
+            </button>
+            <button id="toggleForecast" class="toggle-chip active" title="Toggle 5-step ML forecast">
+              <span class="swatch" style="background: var(--chart-forecast);"></span>
+              Forecast
+            </button>
+          </div>
+        </div>
+
+        <div class="chart-stage">
+          <div class="ohlc-readout mono">
+            <div class="ohlc-item"><span>O</span><strong id="rOpen">--</strong></div>
+            <div class="ohlc-item"><span>H</span><strong id="rHigh">--</strong></div>
+            <div class="ohlc-item"><span>L</span><strong id="rLow">--</strong></div>
+            <div class="ohlc-item"><span>C</span><strong id="rClose">--</strong></div>
+            <div class="ohlc-item"><span>Vol</span><strong id="rVol">--</strong></div>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="priceChart"></canvas>
+            <div id="chartTooltip" class="chart-tooltip"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== RIGHT: SIMPLIFIED BUY / HOLD / SELL SIGNAL ========== -->
+      <aside class="card signal-panel" aria-label="Model signal">
+        <div class="card-header">
+          <span class="card-title">Model Signal</span>
+          <span class="hero-exchange">5-Day Horizon</span>
+        </div>
+
+        <div class="card-body">
+          <div id="signalHero" class="signal-hero buy">
+            <div id="signalVerdict" class="signal-verdict">BUY</div>
+            <div id="signalConfidence" class="signal-confidence mono">78% confidence</div>
+          </div>
+
+          <p id="signalRationale" class="signal-rationale">
+            Upward momentum above SMA-20 supported by positive news sentiment.
+          </p>
+
+          <div class="prob-section">
+            <div class="section-mini-title">Probabilities</div>
+
+            <div class="prob-row">
+              <div class="prob-labels">
+                <span class="up">BUY</span>
+                <span id="probBuyTxt" class="mono">78%</span>
+              </div>
+              <div class="prob-bar-track">
+                <div id="probBuyBar" class="prob-bar-fill buy" style="width: 78%;"></div>
+              </div>
+            </div>
+
+            <div class="prob-row">
+              <div class="prob-labels">
+                <span class="flat">HOLD</span>
+                <span id="probHoldTxt" class="mono">15%</span>
+              </div>
+              <div class="prob-bar-track">
+                <div id="probHoldBar" class="prob-bar-fill hold" style="width: 15%;"></div>
+              </div>
+            </div>
+
+            <div class="prob-row">
+              <div class="prob-labels">
+                <span class="down">SELL</span>
+                <span id="probSellTxt" class="mono">7%</span>
+              </div>
+              <div class="prob-bar-track">
+                <div id="probSellBar" class="prob-bar-fill sell" style="width: 7%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="signal-footer">
+            <div class="target-row">
+              <span class="kv-key">5-Day Target</span>
+              <span class="mono" style="font-weight: 700;">
+                <span id="targetPrice">$236.20</span>
+                <span id="targetReturn" class="up" style="font-size: 12px; margin-left: 5px;">(+3.39%)</span>
+              </span>
+            </div>
+
+            <select id="modelSelect" class="model-select" aria-label="Select ML model">
+              <option value="hybrid">Hybrid (XGBoost + Sentiment)</option>
+              <option value="rf">Random Forest (Technical)</option>
+              <option value="lstm">LSTM (Time Series)</option>
+            </select>
+          </div>
+        </div>
+      </aside>
+
+    </section>
+
+    <!-- ==================== BOTTOM: RELATED NEWS & SENTIMENT ==================== -->
+    <section class="card" aria-label="Related news and sentiment analysis">
+      <div class="news-header">
+        <span class="card-title">
+          Related News &amp; Sentiment — <span id="newsTickerLabel" class="mono" style="color: var(--text-primary);">AAPL</span>
+        </span>
+
+        <div class="sentiment-summary">
+          <span>Overall:</span>
+          <strong id="aggSentimentLabel" class="up">Bullish (+0.64)</strong>
+          <div class="sent-bar-mini" title="Positive / Neutral / Negative distribution">
+            <div id="sentBarPos" style="background: var(--buy); width: 67%;"></div>
+            <div id="sentBarNeu" style="background: var(--hold); width: 17%;"></div>
+            <div id="sentBarNeg" style="background: var(--sell); width: 16%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="newsGrid" class="news-grid"></div>
+    </section>
+  </main>
+
+  <!-- ==================== FOOTNOTE DISCLAIMER ==================== -->
+  <p class="footnote">
+    For educational and research purposes only. Generated signals, forecasts, and sentiment scores do not constitute financial advice or investment recommendations.
+  </p>
+
+  <!-- ==================== MOCK DATA & CHART ENGINE ==================== -->
+  <script>
+    function mulberry32(seed) {
+      return function() {
+        let t = seed += 0x6D2B79F5;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    const TIMEFRAMES = {
+      '1D': { points: 32, stepDays: 0.015, volScale: 0.004 },
+      '1W': { points: 35, stepDays: 0.2,   volScale: 0.009 },
+      '1M': { points: 24, stepDays: 1.25,  volScale: 0.015 },
+      '3M': { points: 63, stepDays: 1.45,  volScale: 0.019 },
+      '6M': { points: 90, stepDays: 2.0,   volScale: 0.023 },
+      '1Y': { points: 110, stepDays: 3.3,  volScale: 0.027 }
+    };
+
+    const MODELS = {
+      hybrid: { shift: 0 },
+      rf:     { shift: -6 },
+      lstm:   { shift: -2 }
+    };
+
+    const TICKERS = {
+      AAPL: {
+        symbol: 'AAPL',
+        name: 'Apple Inc.',
+        exchange: 'NASDAQ',
+        currency: '$',
+        basePrice: 228.45,
+        dayChangePct: 1.42,
+        drift: 0.0014,
+        volatilityBase: 18.4,
+        range52w: '$168.2 – $237.5',
+        avgVolM: 54.2,
+        seed: 101,
+        signal: {
+          action: 'BUY',
+          probs: { buy: 78, hold: 15, sell: 7 },
+          expectedReturnPct: 3.39,
+          rationale: 'Price holds above SMA-20 with steady volume and positive news sentiment.'
+        },
+        news: [
+          {
+            source: 'Bloomberg', time: '1h ago', sentiment: 'positive', score: '+0.86',
+            headline: 'Apple Services revenue hits record high as AI-enabled device upgrades accelerate',
+            excerpt: 'Analysts raise Q1 guidance following stronger-than-expected retention across the ecosystem.'
+          },
+          {
+            source: 'Reuters', time: '3h ago', sentiment: 'positive', score: '+0.74',
+            headline: 'Supply chain checks point to resilient flagship demand entering holiday quarter',
+            excerpt: 'Component suppliers report stable order revisions and improved gross margin visibility.'
+          },
+          {
+            source: 'Financial Times', time: '5h ago', sentiment: 'neutral', score: '+0.08',
+            headline: 'EU regulators request documentation on upcoming App Store interoperability updates',
+            excerpt: 'Described as routine compliance verification with no immediate financial impact expected.'
+          },
+          {
+            source: 'CNBC', time: '8h ago', sentiment: 'positive', score: '+0.79',
+            headline: 'Institutional inflows into large-cap tech lift AAPL toward 52-week highs',
+            excerpt: 'Portfolio managers cite cash-flow stability and consistent buyback execution.'
+          },
+          {
+            source: 'WSJ', time: '14h ago', sentiment: 'negative', score: '-0.48',
+            headline: 'Smartphone competition intensifies in Greater China amid local promotions',
+            excerpt: 'Regional market share dipped slightly year-over-year despite steady selling prices.'
+          },
+          {
+            source: 'MarketWatch', time: '1d ago', sentiment: 'positive', score: '+0.69',
+            headline: 'On-device silicon roadmap gives Apple multi-year edge in edge AI efficiency',
+            excerpt: 'Benchmark reports praise power-per-watt gains that could shorten replacement cycles.'
+          }
+        ]
+      },
+
+      NVDA: {
+        symbol: 'NVDA',
+        name: 'NVIDIA Corporation',
+        exchange: 'NASDAQ',
+        currency: '$',
+        basePrice: 146.80,
+        dayChangePct: 2.95,
+        drift: 0.0024,
+        volatilityBase: 36.8,
+        range52w: '$75.6 – $152.9',
+        avgVolM: 218.5,
+        seed: 202,
+        signal: {
+          action: 'BUY',
+          probs: { buy: 82, hold: 12, sell: 6 },
+          expectedReturnPct: 5.15,
+          rationale: 'Strong upward trend supported by hyperscaler demand and bullish news flow.'
+        },
+        news: [
+          {
+            source: 'Reuters', time: '45m ago', sentiment: 'positive', score: '+0.91',
+            headline: 'Cloud hyperscalers expand next-gen GPU cluster commitments through 2027',
+            excerpt: 'Data center buildouts confirm sustained backlog for accelerated computing racks.'
+          },
+          {
+            source: 'CNBC', time: '2h ago', sentiment: 'positive', score: '+0.82',
+            headline: 'NVIDIA software ecosystem deepens moat as enterprise inference adoption surges',
+            excerpt: 'Recurring enterprise licensing revenue grew faster than hardware shipments.'
+          },
+          {
+            source: 'Bloomberg', time: '6h ago', sentiment: 'positive', score: '+0.65',
+            headline: 'Foundry packaging capacity expands ahead of schedule, easing delivery lead times',
+            excerpt: 'Improved throughput supports higher quarterly shipments and steadier margins.'
+          },
+          {
+            source: 'Barron’s', time: '11h ago', sentiment: 'negative', score: '-0.52',
+            headline: 'Export licensing uncertainty clouds outlook for select overseas AI accelerators',
+            excerpt: 'Investors monitor potential trade restrictions affecting overseas revenue exposure.'
+          },
+          {
+            source: 'Financial Times', time: '18h ago', sentiment: 'neutral', score: '+0.12',
+            headline: 'Custom ASIC initiatives grow, though general-purpose GPUs remain standard',
+            excerpt: 'Survey shows mixed deployments with CUDA compatibility still anchoring training.'
+          },
+          {
+            source: 'TechCrunch', time: '1d ago', sentiment: 'positive', score: '+0.77',
+            headline: 'Robotics simulation platform attracts major automotive and logistics partners',
+            excerpt: 'Industrial leaders adopt synthetic training pipelines powered by NVIDIA hardware.'
+          }
+        ]
+      },
+
+      MSFT: {
+        symbol: 'MSFT',
+        name: 'Microsoft Corporation',
+        exchange: 'NASDAQ',
+        currency: '$',
+        basePrice: 438.10,
+        dayChangePct: 0.18,
+        drift: 0.0002,
+        volatilityBase: 16.1,
+        range52w: '$385.6 – $468.4',
+        avgVolM: 21.4,
+        seed: 303,
+        signal: {
+          action: 'HOLD',
+          probs: { buy: 26, hold: 58, sell: 16 },
+          expectedReturnPct: 0.45,
+          rationale: 'Range-bound consolidation near SMA-20 with mixed news sentiment.'
+        },
+        news: [
+          {
+            source: 'WSJ', time: '2h ago', sentiment: 'positive', score: '+0.62',
+            headline: 'Azure AI workload growth remains steady as enterprise copilots scale up',
+            excerpt: 'Seat renewals reflect solid retention, though monetization ramps gradually.'
+          },
+          {
+            source: 'Bloomberg', time: '4h ago', sentiment: 'negative', score: '-0.54',
+            headline: 'Elevated data center capital expenditure weighs on near-term cash flow margins',
+            excerpt: 'Analysts debate payback timelines for heavy cloud infrastructure spending.'
+          },
+          {
+            source: 'Reuters', time: '7h ago', sentiment: 'neutral', score: '+0.04',
+            headline: 'Microsoft reaffirms full-year operating margin range and quarterly dividend',
+            excerpt: 'Guidance matches consensus expectations with minimal surprise for investors.'
+          },
+          {
+            source: 'CNBC', time: '12h ago', sentiment: 'neutral', score: '-0.05',
+            headline: 'Software sector trades sideways ahead of upcoming Federal Reserve commentary',
+            excerpt: 'Mega-cap software peers await macro clarity before breaking out of channels.'
+          },
+          {
+            source: 'MarketWatch', time: '1d ago', sentiment: 'positive', score: '+0.58',
+            headline: 'Cybersecurity suite wins multi-year European public sector contract',
+            excerpt: 'Security segment continues posting double-digit recurring revenue expansion.'
+          },
+          {
+            source: 'Financial Times', time: '2d ago', sentiment: 'negative', score: '-0.41',
+            headline: 'Enterprise IT buyers scrutinize overlapping SaaS licenses amid budget discipline',
+            excerpt: 'CIO survey points to slower seat-count growth in traditional productivity tiers.'
+          }
+        ]
+      },
+
+      TSLA: {
+        symbol: 'TSLA',
+        name: 'Tesla, Inc.',
+        exchange: 'NASDAQ',
+        currency: '$',
+        basePrice: 242.30,
+        dayChangePct: -3.14,
+        drift: -0.0019,
+        volatilityBase: 48.2,
+        range52w: '$138.8 – $312.4',
+        avgVolM: 96.7,
+        seed: 404,
+        signal: {
+          action: 'SELL',
+          probs: { buy: 11, hold: 18, sell: 71 },
+          expectedReturnPct: -4.25,
+          rationale: 'Breakdown below SMA-20 on elevated selling volume and bearish sentiment.'
+        },
+        news: [
+          {
+            source: 'Reuters', time: '1h ago', sentiment: 'negative', score: '-0.81',
+            headline: 'Automotive gross margins tighten as promotional financing lowers selling prices',
+            excerpt: 'Incentive programs boosted showroom traffic but compressed quarterly profitability.'
+          },
+          {
+            source: 'Bloomberg', time: '3h ago', sentiment: 'negative', score: '-0.73',
+            headline: 'European EV registrations trail consensus estimates amid rising rival launches',
+            excerpt: 'Competitors introduced lower-priced crossovers, pressuring core EU deliveries.'
+          },
+          {
+            source: 'CNBC', time: '6h ago', sentiment: 'negative', score: '-0.66',
+            headline: 'Brokerage downgrades TSLA citing stretched valuation and execution delays',
+            excerpt: 'Research note flags timeline uncertainty around autonomous regulatory approvals.'
+          },
+          {
+            source: 'WSJ', time: '10h ago', sentiment: 'positive', score: '+0.61',
+            headline: 'Grid-scale energy storage deployments hit quarterly milestone with strong backlog',
+            excerpt: 'Megapack factory utilization climbs, offsetting softness in core auto deliveries.'
+          },
+          {
+            source: 'Barron’s', time: '16h ago', sentiment: 'negative', score: '-0.59',
+            headline: 'Options market prices heightened downside swing ahead of next delivery report',
+            excerpt: 'Put-call skew widens as traders hedge against further technical breakdown.'
+          },
+          {
+            source: 'MarketWatch', time: '1d ago', sentiment: 'neutral', score: '-0.06',
+            headline: 'Battery supplier talks continue as raw lithium prices stabilize near multi-year lows',
+            excerpt: 'Lower input costs may gradually cushion part of the promotional headwind.'
+          }
+        ]
+      },
+
+      '^GSPC': {
+        symbol: '^GSPC',
+        name: 'S&P 500 Index',
+        exchange: 'INDEX',
+        currency: '',
+        basePrice: 5982.40,
+        dayChangePct: 0.34,
+        drift: 0.0005,
+        volatilityBase: 12.6,
+        range52w: '4,953.6 – 6,100.0',
+        avgVolM: 3820.0,
+        seed: 505,
+        signal: {
+          action: 'HOLD',
+          probs: { buy: 34, hold: 51, sell: 15 },
+          expectedReturnPct: 0.72,
+          rationale: 'Low volatility and mild drift; model favors holding ahead of macro data.'
+        },
+        news: [
+          {
+            source: 'Financial Times', time: '2h ago', sentiment: 'positive', score: '+0.55',
+            headline: 'S&P 500 corporate earnings breadth improves across financials and industrials',
+            excerpt: 'Over 74% of reporting constituents beat consensus EPS estimates this quarter.'
+          },
+          {
+            source: 'Reuters', time: '5h ago', sentiment: 'neutral', score: '+0.05',
+            headline: 'Markets digest steady labor figures while awaiting upcoming CPI inflation release',
+            excerpt: 'Treasury yields moved within a narrow band as investors weigh rate pacing.'
+          },
+          {
+            source: 'Bloomberg', time: '9h ago', sentiment: 'negative', score: '-0.38',
+            headline: 'Index valuation multiples hover above 10-year median, prompting profit taking',
+            excerpt: 'Strategists favor quality balance sheets over high-beta cyclical exposure.'
+          }
+        ]
+      }
+    };
+
+    const state = {
+      ticker: 'AAPL',
+      tf: '3M',
+      model: 'hybrid',
+      chartStyle: 'area',
+      showMA: true,
+      showForecast: true,
+      series: [],
+      forecast: [],
+      hoverIndex: -1
+    };
+
+    function fmtPrice(val, currency) {
+      return `${currency}${Number(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function fmtVol(v) {
+      if (v >= 1e9) return (v / 1e9).toFixed(2) + 'B';
+      if (v >= 1e6) return (v / 1e6).toFixed(1) + 'M';
+      if (v >= 1e3) return (v / 1e3).toFixed(0) + 'K';
+      return String(Math.round(v));
+    }
+
+    function fmtDate(d, tf) {
+      if (tf === '1D') return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+      return d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: tf === '1Y' ? '2-digit' : undefined });
+    }
+
+    function fmtFullDate(d, tf) {
+      if (tf === '1D') return 'Dec 21, 2026 ' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+      return d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+    }
+
+    function generateSeries(tickerKey, tfKey) {
+      const t = TICKERS[tickerKey];
+      const cfg = TIMEFRAMES[tfKey];
+      const seed = t.seed * 31 + tfKey.charCodeAt(0) * 17 + tfKey.charCodeAt(1) * 7;
+      const rand = mulberry32(seed);
+
+      const n = cfg.points;
+      const rawCloses = new Array(n);
+      rawCloses[n - 1] = t.basePrice;
+
+      for (let i = n - 2; i >= 0; i--) {
+        const shock = (rand() - 0.5) * 2 * cfg.volScale;
+        const cycle = Math.sin(i / 6.5) * cfg.volScale * 0.25;
+        const stepReturn = t.drift * cfg.stepDays + shock + cycle;
+        rawCloses[i] = Math.max(t.basePrice * 0.45, rawCloses[i + 1] / (1 + stepReturn));
+      }
+
+      const endDate = new Date('2026-12-21T16:00:00');
+      const series = [];
+
+      for (let i = 0; i < n; i++) {
+        const close = rawCloses[i];
+        const prevClose = i > 0 ? rawCloses[i - 1] : close * (1 - (rand() - 0.5) * cfg.volScale);
+        const open = prevClose * (1 + (rand() - 0.5) * cfg.volScale * 0.45);
+        const high = Math.max(open, close) * (1 + rand() * cfg.volScale * 0.65);
+        const low = Math.min(open, close) * (1 - rand() * cfg.volScale * 0.65);
+        const d = new Date(endDate.getTime() - (n - 1 - i) * cfg.stepDays * 86400000);
+        const vol = t.avgVolM * 1e6 * (0.65 + rand() * 0.85);
+        series.push({ date: d, open, high, low, close, volume: vol, ma20: null });
+      }
+
+      const maWin = Math.min(20, Math.max(5, Math.floor(n / 4)));
+      for (let i = 0; i < n; i++) {
+        if (i >= maWin - 1) {
+          let sum = 0;
+          for (let j = i - maWin + 1; j <= i; j++) sum += series[j].close;
+          series[i].ma20 = sum / maWin;
+        }
+      }
+
+      const fSteps = 5;
+      const targetRet = t.signal.expectedReturnPct / 100;
+      const forecast = [];
+      for (let k = 1; k <= fSteps; k++) {
+        const frac = k / fSteps;
+        const d = new Date(endDate.getTime() + k * cfg.stepDays * 86400000);
+        const pred = t.basePrice * (1 + targetRet * Math.pow(frac, 0.85));
+        const band = t.basePrice * cfg.volScale * 0.9 * Math.sqrt(k);
+        forecast.push({ date: d, value: pred, upper: pred + band, lower: pred - band });
+      }
+
+      return { series, forecast };
+    }
+
+    function renderTickerControls() {
+      const sel = document.getElementById('tickerSelect');
+      const pills = document.getElementById('tickerPills');
+      sel.innerHTML = '';
+      pills.innerHTML = '';
+
+      Object.values(TICKERS).forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t.symbol;
+        opt.textContent = `${t.symbol} — ${t.name}`;
+        if (t.symbol === state.ticker) opt.selected = true;
+        sel.appendChild(opt);
+
+        const btn = document.createElement('button');
+        btn.className = 'ticker-pill' + (t.symbol === state.ticker ? ' active' : '');
+        const chgCls = t.dayChangePct >= 0 ? 'up' : 'down';
+        const sign = t.dayChangePct >= 0 ? '+' : '';
+        btn.innerHTML = `<span class="mono">${t.symbol}</span><span class="pill-chg mono ${chgCls}">${sign}${t.dayChangePct.toFixed(2)}%</span>`;
+        btn.addEventListener('click', () => selectTicker(t.symbol));
+        pills.appendChild(btn);
+      });
+    }
+
+    function renderStatsPanel() {
+      const t = TICKERS[state.ticker];
+      const s = state.series;
+      const first = s[0];
+      const last = s[s.length - 1];
+
+      let hiPt = s[0], loPt = s[0], sumClose = 0, sumVol = 0;
+      const rets = [];
+      for (let i = 0; i < s.length; i++) {
+        if (s[i].high > hiPt.high) hiPt = s[i];
+        if (s[i].low < loPt.low) loPt = s[i];
+        sumClose += s[i].close;
+        sumVol += s[i].volume;
+        if (i > 0) rets.push((s[i].close - s[i - 1].close) / s[i - 1].close);
+      }
+
+      const avgPrice = sumClose / s.length;
+      const avgVol = sumVol / s.length;
+      const diff = last.close - first.open;
+      const diffPct = (diff / first.open) * 100;
+      const sign = diff >= 0 ? '+' : '';
+      const cls = Math.abs(diffPct) < 0.25 ? 'flat' : (diff >= 0 ? 'up' : 'down');
+
+      const meanR = rets.reduce((a, b) => a + b, 0) / (rets.length || 1);
+      const varR = rets.reduce((a, b) => a + Math.pow(b - meanR, 2), 0) / (rets.length || 1);
+      const annVol = Math.min(85, Math.max(8, Math.sqrt(varR) * Math.sqrt(252 / TIMEFRAMES[state.tf].stepDays) * 100));
+
+      document.getElementById('statsWindowBadge').textContent = state.tf;
+      document.getElementById('heroSymbol').textContent = t.symbol;
+      document.getElementById('heroExchange').textContent = t.exchange;
+      document.getElementById('heroCompany').textContent = t.name;
+      document.getElementById('heroPrice').textContent = fmtPrice(last.close, t.currency);
+
+      const deltaEl = document.getElementById('heroDelta');
+      deltaEl.textContent = `${sign}${diffPct.toFixed(2)}%`;
+      deltaEl.className = `hero-delta mono ${cls}`;
+
+      const formattedDiff = `${diff < 0 ? '-' : '+'}${fmtPrice(Math.abs(diff), t.currency)}`;
+      document.getElementById('heroWindowNote').textContent = `${state.tf} change: ${formattedDiff}`;
+
+      document.getElementById('statHigh').textContent = fmtPrice(hiPt.high, t.currency);
+      document.getElementById('statHighDate').textContent = fmtFullDate(hiPt.date, state.tf);
+      document.getElementById('statLow').textContent = fmtPrice(loPt.low, t.currency);
+      document.getElementById('statLowDate').textContent = fmtFullDate(loPt.date, state.tf);
+
+      document.getElementById('statOpen').textContent = fmtPrice(first.open, t.currency);
+      document.getElementById('statAvg').textContent = fmtPrice(avgPrice, t.currency);
+      document.getElementById('statVol').textContent = fmtVol(avgVol);
+      document.getElementById('statVolatility').textContent = `${((annVol + t.volatilityBase) / 2).toFixed(1)}%`;
+      document.getElementById('stat52w').textContent = t.range52w;
+
+      updateOhlcReadout(last);
+    }
+
+    function updateOhlcReadout(pt) {
+      const cur = TICKERS[state.ticker].currency;
+      document.getElementById('rOpen').textContent = fmtPrice(pt.open, cur);
+      document.getElementById('rHigh').textContent = fmtPrice(pt.high, cur);
+      document.getElementById('rLow').textContent = fmtPrice(pt.low, cur);
+      document.getElementById('rClose').textContent = fmtPrice(pt.close, cur);
+      document.getElementById('rVol').textContent = fmtVol(pt.volume);
+    }
+
+    function renderSignalPanel() {
+      const t = TICKERS[state.ticker];
+      const m = MODELS[state.model];
+      const sig = t.signal;
+
+      let pBuy = sig.probs.buy;
+      let pHold = sig.probs.hold;
+      let pSell = sig.probs.sell;
+
+      if (m.shift !== 0) {
+        if (sig.action === 'BUY') {
+          pBuy = Math.max(40, pBuy + m.shift);
+          pHold = Math.min(45, pHold - Math.round(m.shift * 0.7));
+          pSell = 100 - pBuy - pHold;
+        } else if (sig.action === 'SELL') {
+          pSell = Math.max(40, pSell + m.shift);
+          pHold = Math.min(45, pHold - Math.round(m.shift * 0.7));
+          pBuy = 100 - pSell - pHold;
+        } else {
+          pHold = Math.max(40, pHold + m.shift);
+          pBuy = Math.round((100 - pHold) * 0.6);
+          pSell = 100 - pHold - pBuy;
+        }
+      }
+
+      const topConf = Math.max(pBuy, pHold, pSell);
+      document.getElementById('signalHero').className = `signal-hero ${sig.action.toLowerCase()}`;
+      document.getElementById('signalVerdict').textContent = sig.action;
+      document.getElementById('signalConfidence').textContent = `${topConf}% confidence`;
+      document.getElementById('signalRationale').textContent = sig.rationale;
+
+      document.getElementById('probBuyTxt').textContent = `${pBuy}%`;
+      document.getElementById('probHoldTxt').textContent = `${pHold}%`;
+      document.getElementById('probSellTxt').textContent = `${pSell}%`;
+      document.getElementById('probBuyBar').style.width = `${pBuy}%`;
+      document.getElementById('probHoldBar').style.width = `${pHold}%`;
+      document.getElementById('probSellBar').style.width = `${pSell}%`;
+
+      const targetVal = t.basePrice * (1 + sig.expectedReturnPct / 100);
+      document.getElementById('targetPrice').textContent = fmtPrice(targetVal, t.currency);
+      const retEl = document.getElementById('targetReturn');
+      const rSign = sig.expectedReturnPct >= 0 ? '+' : '';
+      retEl.textContent = `(${rSign}${sig.expectedReturnPct.toFixed(2)}%)`;
+      retEl.className = sig.expectedReturnPct > 0.8 ? 'up' : sig.expectedReturnPct < -0.8 ? 'down' : 'flat';
+    }
+
+    function renderNewsSection() {
+      const t = TICKERS[state.ticker];
+      const articles = t.news;
+
+      document.getElementById('newsTickerLabel').textContent = t.symbol;
+
+      const pos = articles.filter(a => a.sentiment === 'positive').length;
+      const neu = articles.filter(a => a.sentiment === 'neutral').length;
+      const neg = articles.filter(a => a.sentiment === 'negative').length;
+      const total = articles.length || 1;
+
+      const avgScore = articles.reduce((acc, a) => acc + parseFloat(a.score), 0) / total;
+      const aggEl = document.getElementById('aggSentimentLabel');
+      const scoreSign = avgScore >= 0 ? '+' : '';
+      if (avgScore > 0.2) {
+        aggEl.textContent = `Bullish (${scoreSign}${avgScore.toFixed(2)})`;
+        aggEl.className = 'up';
+      } else if (avgScore < -0.2) {
+        aggEl.textContent = `Bearish (${avgScore.toFixed(2)})`;
+        aggEl.className = 'down';
+      } else {
+        aggEl.textContent = `Neutral (${scoreSign}${avgScore.toFixed(2)})`;
+        aggEl.className = 'flat';
+      }
+
+      document.getElementById('sentBarPos').style.width = `${(pos / total) * 100}%`;
+      document.getElementById('sentBarNeu').style.width = `${(neu / total) * 100}%`;
+      document.getElementById('sentBarNeg').style.width = `${(neg / total) * 100}%`;
+
+      const grid = document.getElementById('newsGrid');
+      grid.innerHTML = '';
+
+      const labelMap = { positive: 'Positive', neutral: 'Neutral', negative: 'Negative' };
+      articles.forEach(a => {
+        const card = document.createElement('article');
+        card.className = 'news-card';
+        card.innerHTML = `
+          <div class="news-card-top">
+            <span class="news-source"><strong>${a.source}</strong> · ${a.time}</span>
+            <span class="sent-badge ${a.sentiment} mono">${labelMap[a.sentiment]} ${a.score}</span>
+          </div>
+          <h3 class="news-headline">${a.headline}</h3>
+          <p class="news-excerpt">${a.excerpt}</p>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function getCSSVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function drawChart() {
+      const canvas = document.getElementById('priceChart');
+      const wrap = canvas.parentElement;
+      const dpr = window.devicePixelRatio || 1;
+      const W = wrap.clientWidth;
+      const H = wrap.clientHeight;
+      if (W <= 0 || H <= 0) return;
+
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const s = state.series;
+      const fc = state.showForecast ? state.forecast : [];
+      const t = TICKERS[state.ticker];
+
+      const pad = { top: 12, right: 64, bottom: 28, left: 8 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+      const volH = plotH * 0.16;
+      const priceH = plotH - volH - 8;
+
+      const totalCount = s.length + fc.length;
+      const xFor = idx => pad.left + (idx / Math.max(1, totalCount - 1)) * plotW;
+
+      let minP = Infinity, maxP = -Infinity, maxVol = 1;
+      s.forEach(p => {
+        if (p.low < minP) minP = p.low;
+        if (p.high > maxP) maxP = p.high;
+        if (p.volume > maxVol) maxVol = p.volume;
+      });
+      fc.forEach(f => {
+        if (f.lower < minP) minP = f.lower;
+        if (f.upper > maxP) maxP = f.upper;
+      });
+      const padRange = (maxP - minP) * 0.08 || 1;
+      minP -= padRange;
+      maxP += padRange;
+
+      const yFor = price => pad.top + (1 - (price - minP) / (maxP - minP)) * priceH;
+
+      const colGrid = getCSSVar('--chart-grid');
+      const colMuted = getCSSVar('--text-muted');
+      const colBuy = getCSSVar('--buy');
+      const colSell = getCSSVar('--sell');
+      const colMA = getCSSVar('--chart-ma');
+      const colForecast = getCSSVar('--chart-forecast');
+      const lineCol = s[s.length - 1].close >= s[0].open ? colBuy : colSell;
+
+      ctx.clearRect(0, 0, W, H);
+
+      if (fc.length > 0) {
+        const xStart = xFor(s.length - 1);
+        ctx.fillStyle = getCSSVar('--accent-soft');
+        ctx.fillRect(xStart, pad.top, pad.left + plotW - xStart, plotH);
+
+        ctx.save();
+        ctx.strokeStyle = colForecast;
+        ctx.globalAlpha = 0.35;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(xStart, pad.top);
+        ctx.lineTo(xStart, pad.top + plotH);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.font = '11px "SF Mono", Menlo, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      const yTicks = 4;
+      for (let i = 0; i <= yTicks; i++) {
+        const frac = i / yTicks;
+        const y = pad.top + frac * priceH;
+        const val = maxP - frac * (maxP - minP);
+
+        ctx.strokeStyle = colGrid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(pad.left + plotW, y);
+        ctx.stroke();
+
+        ctx.fillStyle = colMuted;
+        ctx.fillText(fmtPrice(val, t.currency), pad.left + plotW + 8, y);
+      }
+
+      const allDates = [...s.map(p => p.date), ...fc.map(f => f.date)];
+      const xTicks = Math.min(5, Math.max(3, Math.floor(plotW / 140)));
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      for (let i = 0; i <= xTicks; i++) {
+        const idx = Math.round((i / xTicks) * (totalCount - 1));
+        const x = xFor(idx);
+        ctx.fillStyle = colMuted;
+        ctx.fillText(fmtDate(allDates[idx], state.tf), x, pad.top + plotH + 8);
+      }
+
+      // Subtle volume bars
+      const barW = Math.max(2, (plotW / totalCount) * 0.52);
+      const volBaseY = pad.top + plotH;
+      s.forEach((p, idx) => {
+        const x = xFor(idx);
+        const bh = (p.volume / maxVol) * volH;
+        ctx.fillStyle = p.close >= p.open ? colBuy : colSell;
+        ctx.globalAlpha = 0.16;
+        ctx.fillRect(x - barW / 2, volBaseY - bh, barW, bh);
+      });
+      ctx.globalAlpha = 1;
+
+      if (state.chartStyle === 'area') {
+        const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + priceH);
+        grad.addColorStop(0, lineCol + '33');
+        grad.addColorStop(1, lineCol + '00');
+
+        ctx.beginPath();
+        s.forEach((p, idx) => {
+          const x = xFor(idx), y = yFor(p.close);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.lineTo(xFor(s.length - 1), pad.top + priceH);
+        ctx.lineTo(xFor(0), pad.top + priceH);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        ctx.beginPath();
+        s.forEach((p, idx) => {
+          const x = xFor(idx), y = yFor(p.close);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = lineCol;
+        ctx.lineWidth = 2.1;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+      } else {
+        const cw = Math.max(3, Math.min(11, (plotW / totalCount) * 0.6));
+        s.forEach((p, idx) => {
+          const x = xFor(idx);
+          const col = p.close >= p.open ? colBuy : colSell;
+          const yH = yFor(p.high), yL = yFor(p.low);
+          const yO = yFor(p.open), yC = yFor(p.close);
+
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(x, yH);
+          ctx.lineTo(x, yL);
+          ctx.stroke();
+
+          ctx.fillStyle = col;
+          ctx.fillRect(x - cw / 2, Math.min(yO, yC), cw, Math.max(1.5, Math.abs(yC - yO)));
+        });
+      }
+
+      if (state.showMA) {
+        ctx.beginPath();
+        let started = false;
+        s.forEach((p, idx) => {
+          if (p.ma20 == null) return;
+          const x = xFor(idx), y = yFor(p.ma20);
+          if (!started) { ctx.moveTo(x, y); started = true; }
+          else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = colMA;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      if (fc.length > 0) {
+        const lastIdx = s.length - 1;
+        const lastP = s[lastIdx].close;
+
+        ctx.beginPath();
+        ctx.moveTo(xFor(lastIdx), yFor(lastP));
+        fc.forEach((f, i) => ctx.lineTo(xFor(lastIdx + 1 + i), yFor(f.upper)));
+        for (let i = fc.length - 1; i >= 0; i--) ctx.lineTo(xFor(lastIdx + 1 + i), yFor(fc[i].lower));
+        ctx.closePath();
+        ctx.fillStyle = colForecast;
+        ctx.globalAlpha = 0.12;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(xFor(lastIdx), yFor(lastP));
+        fc.forEach((f, i) => ctx.lineTo(xFor(lastIdx + 1 + i), yFor(f.value)));
+        ctx.strokeStyle = colForecast;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.stroke();
+        ctx.restore();
+
+        const lastF = fc[fc.length - 1];
+        ctx.beginPath();
+        ctx.arc(xFor(totalCount - 1), yFor(lastF.value), 3.8, 0, Math.PI * 2);
+        ctx.fillStyle = colForecast;
+        ctx.fill();
+      }
+
+      if (state.hoverIndex >= 0 && state.hoverIndex < totalCount) {
+        const idx = state.hoverIndex;
+        const x = xFor(idx);
+        const isFc = idx >= s.length;
+        const y = yFor(isFc ? fc[idx - s.length].value : s[idx].close);
+
+        ctx.save();
+        ctx.strokeStyle = colMuted;
+        ctx.setLineDash([3, 3]);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, pad.top);
+        ctx.lineTo(x, pad.top + plotH);
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(pad.left + plotW, y);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = isFc ? colForecast : lineCol;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = getCSSVar('--bg-surface');
+        ctx.stroke();
+      }
+    }
+
+    function setupChartInteraction() {
+      const canvas = document.getElementById('priceChart');
+      const tooltip = document.getElementById('chartTooltip');
+
+      canvas.addEventListener('mousemove', e => {
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const padLeft = 8, padRight = 64;
+        const plotW = rect.width - padLeft - padRight;
+        const fc = state.showForecast ? state.forecast : [];
+        const total = state.series.length + fc.length;
+
+        const ratio = Math.max(0, Math.min(1, (x - padLeft) / plotW));
+        const idx = Math.round(ratio * (total - 1));
+        state.hoverIndex = idx;
+
+        const t = TICKERS[state.ticker];
+        if (idx < state.series.length) {
+          const p = state.series[idx];
+          updateOhlcReadout(p);
+          tooltip.innerHTML = `
+            <div class="tt-date">${fmtFullDate(p.date, state.tf)}</div>
+            <div class="tt-row"><span>Open</span><strong class="mono">${fmtPrice(p.open, t.currency)}</strong></div>
+            <div class="tt-row"><span>High</span><strong class="mono up">${fmtPrice(p.high, t.currency)}</strong></div>
+            <div class="tt-row"><span>Low</span><strong class="mono down">${fmtPrice(p.low, t.currency)}</strong></div>
+            <div class="tt-row"><span>Close</span><strong class="mono">${fmtPrice(p.close, t.currency)}</strong></div>
+            <div class="tt-row"><span>Volume</span><strong class="mono">${fmtVol(p.volume)}</strong></div>
+          `;
+        } else {
+          const f = fc[idx - state.series.length];
+          tooltip.innerHTML = `
+            <div class="tt-date" style="color:var(--accent)">Forecast · ${fmtFullDate(f.date, state.tf)}</div>
+            <div class="tt-row"><span>Predicted</span><strong class="mono">${fmtPrice(f.value, t.currency)}</strong></div>
+            <div class="tt-row"><span>Upper CI</span><strong class="mono up">${fmtPrice(f.upper, t.currency)}</strong></div>
+            <div class="tt-row"><span>Lower CI</span><strong class="mono down">${fmtPrice(f.lower, t.currency)}</strong></div>
+          `;
+        }
+
+        const ttX = x + 16 + 170 > rect.width ? x - 178 : x + 16;
+        const ttY = Math.max(10, Math.min(rect.height - 135, e.clientY - rect.top - 40));
+        tooltip.style.left = `${ttX}px`;
+        tooltip.style.top = `${ttY}px`;
+        tooltip.classList.add('visible');
+
+        drawChart();
+      });
+
+      canvas.addEventListener('mouseleave', () => {
+        state.hoverIndex = -1;
+        tooltip.classList.remove('visible');
+        if (state.series.length) updateOhlcReadout(state.series[state.series.length - 1]);
+        drawChart();
+      });
+    }
+
+    function refreshAll() {
+      const gen = generateSeries(state.ticker, state.tf);
+      state.series = gen.series;
+      state.forecast = gen.forecast;
+      state.hoverIndex = -1;
+
+      renderTickerControls();
+      renderStatsPanel();
+      renderSignalPanel();
+      renderNewsSection();
+      drawChart();
+    }
+
+    function selectTicker(symbol) {
+      if (!TICKERS[symbol]) return;
+      state.ticker = symbol;
+      refreshAll();
+    }
+
+    document.getElementById('tickerSelect').addEventListener('change', e => selectTicker(e.target.value));
+
+    document.querySelectorAll('#timeframeGroup .tf-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.tf = btn.dataset.tf;
+        document.querySelectorAll('#timeframeGroup .tf-btn').forEach(b => b.classList.toggle('active', b === btn));
+        refreshAll();
+      });
+    });
+
+    document.getElementById('toggleStyle').addEventListener('click', function() {
+      state.chartStyle = state.chartStyle === 'area' ? 'candle' : 'area';
+      this.classList.toggle('active', state.chartStyle === 'candle');
+      drawChart();
+    });
+
+    document.getElementById('toggleMA').addEventListener('click', function() {
+      state.showMA = !state.showMA;
+      this.classList.toggle('active', state.showMA);
+      drawChart();
+    });
+
+    document.getElementById('toggleForecast').addEventListener('click', function() {
+      state.showForecast = !state.showForecast;
+      this.classList.toggle('active', state.showForecast);
+      drawChart();
+    });
+
+    document.getElementById('modelSelect').addEventListener('change', e => {
+      state.model = e.target.value;
+      renderSignalPanel();
+    });
+
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      const root = document.documentElement;
+      root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      drawChart();
+    });
+
+    window.addEventListener('resize', drawChart);
+
+    setupChartInteraction();
+    refreshAll();
+  </script>
+</body>
+</html>
