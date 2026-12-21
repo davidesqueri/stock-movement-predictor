@@ -256,6 +256,30 @@
       gap: 22px;
     }
 
+    .intro-hero {
+      text-align: center;
+      max-width: 680px;
+      margin: 8px auto 6px;
+    }
+
+    .intro-hero h1 {
+      font-size: clamp(26px, 3.2vw, 38px);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      background: linear-gradient(135deg, var(--text-primary) 35%, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .intro-hero p {
+      margin-top: 10px;
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
     .workspace-grid {
       display: grid;
       grid-template-columns: 270px minmax(0, 1fr) 290px;
@@ -630,6 +654,40 @@
     .prob-bar-fill.hold { background: var(--hold); }
     .prob-bar-fill.sell { background: var(--sell); }
 
+    .contrib-section {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .weight-bar {
+      height: 5px;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      background: var(--bg-subtle);
+      margin-top: 2px;
+    }
+
+    .weight-tech {
+      background: var(--accent);
+      transition: width 0.3s ease;
+    }
+
+    .weight-sent {
+      background: var(--chart-ma);
+      transition: width 0.3s ease;
+    }
+
+    .weight-caption {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
     .signal-footer {
       margin-top: auto;
       padding-top: 14px;
@@ -659,15 +717,35 @@
       outline: none;
     }
 
-    /* ---------- Bottom Section: News & Sentiment ---------- */
+    /* ---------- Bottom Section: News & Sentiment (Yahoo Finance editorial style) ---------- */
+    .news-section {
+      margin-top: 8px;
+    }
+
     .news-header {
-      padding: 16px 20px;
-      border-bottom: 1px solid var(--border-subtle);
+      padding: 6px 0 14px;
+      border-bottom: 1px solid var(--border);
       display: flex;
-      align-items: center;
+      align-items: baseline;
       justify-content: space-between;
       gap: 14px;
       flex-wrap: wrap;
+    }
+
+    .news-heading {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .news-heading-ticker {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
     }
 
     .sentiment-summary {
@@ -679,8 +757,8 @@
     }
 
     .sent-bar-mini {
-      width: 84px;
-      height: 6px;
+      width: 78px;
+      height: 5px;
       border-radius: 999px;
       overflow: hidden;
       display: flex;
@@ -688,67 +766,62 @@
     }
 
     .news-grid {
-      padding: 18px 20px 20px;
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 44px;
+      row-gap: 0;
     }
 
-    .news-card {
-      background: var(--bg-subtle);
-      border-radius: var(--radius-md);
-      padding: 16px;
+    .news-item {
+      padding: 18px 0;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      cursor: pointer;
+    }
+
+    .news-item:hover .news-headline {
+      color: var(--accent);
+    }
+
+    .news-content {
+      min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      transition: background 0.15s ease;
+      gap: 7px;
     }
 
-    .news-card:hover {
-      background: var(--bg-hover);
+    .news-headline {
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--text-primary);
+      transition: color 0.15s ease;
     }
 
-    .news-card-top {
+    .news-meta {
+      font-size: 12px;
+      color: var(--text-muted);
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .news-source {
-      font-size: 11.5px;
-      color: var(--text-muted);
-    }
-
-    .news-source strong {
-      color: var(--text-secondary);
-      font-weight: 600;
+      gap: 6px;
     }
 
     .sent-badge {
       font-size: 11px;
       font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 999px;
+      padding: 3px 8px;
+      border-radius: 5px;
       white-space: nowrap;
+      flex-shrink: 0;
+      margin-top: 2px;
     }
 
     .sent-badge.positive { background: var(--buy-soft); color: var(--buy); }
     .sent-badge.neutral  { background: var(--hold-soft); color: var(--hold); }
     .sent-badge.negative { background: var(--sell-soft); color: var(--sell); }
-
-    .news-headline {
-      font-size: 14px;
-      font-weight: 650;
-      line-height: 1.38;
-      color: var(--text-primary);
-    }
-
-    .news-excerpt {
-      font-size: 12.5px;
-      color: var(--text-secondary);
-      line-height: 1.48;
-    }
 
     /* ---------- Footnote Disclaimer ---------- */
     .footnote {
@@ -772,7 +845,7 @@
       }
       .signal-panel .card-body {
         display: grid;
-        grid-template-columns: 1fr 1fr 1fr;
+        grid-template-columns: 1fr 1fr;
         gap: 20px;
         align-items: start;
       }
@@ -836,6 +909,15 @@
 
   <!-- ==================== MAIN WORKSPACE ==================== -->
   <main class="container">
+    <section class="intro-hero">
+      <h1>GET RICH FAST WITH AI</h1>
+      <p>
+        Explore historical price trends, gauge financial news sentiment, and let machine learning
+        distill market noise into clear Buy, Hold, or Sell signals. Okay, maybe not overnight
+        riches—just sharper, data-driven insight in one clean dashboard.
+      </p>
+    </section>
+
     <section class="workspace-grid">
 
       <!-- ========== LEFT: GENERAL CHART INFO ========== -->
@@ -991,6 +1073,28 @@
             </div>
           </div>
 
+          <div class="contrib-section">
+            <div class="section-mini-title">Technical vs. Sentiment</div>
+            <div class="kv-list" style="gap: 8px;">
+              <div class="kv-row">
+                <span class="kv-key">Technical Model</span>
+                <span id="contribTech" class="kv-val up">Bullish</span>
+              </div>
+              <div class="kv-row">
+                <span class="kv-key">News Sentiment</span>
+                <span id="contribSent" class="kv-val mono up">Bullish (+0.45)</span>
+              </div>
+            </div>
+            <div class="weight-bar" title="Model blend weight: Technical vs. Sentiment">
+              <div id="weightTechBar" class="weight-tech" style="width: 65%;"></div>
+              <div id="weightSentBar" class="weight-sent" style="width: 35%;"></div>
+            </div>
+            <div class="weight-caption mono">
+              <span id="weightTechLbl">Technical 65%</span>
+              <span id="weightSentLbl">Sentiment 35%</span>
+            </div>
+          </div>
+
           <div class="signal-footer">
             <div class="target-row">
               <span class="kv-key">5-Day Target</span>
@@ -1011,16 +1115,17 @@
 
     </section>
 
-    <!-- ==================== BOTTOM: RELATED NEWS & SENTIMENT ==================== -->
-    <section class="card" aria-label="Related news and sentiment analysis">
+    <!-- ==================== BOTTOM: RECENT NEWS & SENTIMENT ==================== -->
+    <section class="news-section" aria-label="Recent news and sentiment analysis">
       <div class="news-header">
-        <span class="card-title">
-          Related News &amp; Sentiment — <span id="newsTickerLabel" class="mono" style="color: var(--text-primary);">AAPL</span>
-        </span>
+        <h2 class="news-heading">
+          Recent News
+          <span id="newsTickerLabel" class="news-heading-ticker mono">AAPL</span>
+        </h2>
 
         <div class="sentiment-summary">
-          <span>Overall:</span>
-          <strong id="aggSentimentLabel" class="up">Bullish (+0.64)</strong>
+          <span>Sentiment:</span>
+          <strong id="aggSentimentLabel" class="up">Bullish (+0.45)</strong>
           <div class="sent-bar-mini" title="Positive / Neutral / Negative distribution">
             <div id="sentBarPos" style="background: var(--buy); width: 67%;"></div>
             <div id="sentBarNeu" style="background: var(--hold); width: 17%;"></div>
@@ -1059,9 +1164,9 @@
     };
 
     const MODELS = {
-      hybrid: { shift: 0 },
-      rf:     { shift: -6 },
-      lstm:   { shift: -2 }
+      hybrid: { shift: 0,  techWeight: 65, sentWeight: 35 },
+      rf:     { shift: -6, techWeight: 100, sentWeight: 0 },
+      lstm:   { shift: -2, techWeight: 85, sentWeight: 15 }
     };
 
     const TICKERS = {
@@ -1528,6 +1633,45 @@
       const rSign = sig.expectedReturnPct >= 0 ? '+' : '';
       retEl.textContent = `(${rSign}${sig.expectedReturnPct.toFixed(2)}%)`;
       retEl.className = sig.expectedReturnPct > 0.8 ? 'up' : sig.expectedReturnPct < -0.8 ? 'down' : 'flat';
+
+      // Technical vs. Sentiment breakdown
+      const techEl = document.getElementById('contribTech');
+      if (sig.action === 'BUY') {
+        techEl.textContent = 'Bullish';
+        techEl.className = 'kv-val up';
+      } else if (sig.action === 'SELL') {
+        techEl.textContent = 'Bearish';
+        techEl.className = 'kv-val down';
+      } else {
+        techEl.textContent = 'Neutral';
+        techEl.className = 'kv-val flat';
+      }
+
+      const sentEl = document.getElementById('contribSent');
+      if (m.sentWeight === 0) {
+        sentEl.textContent = 'Not used';
+        sentEl.className = 'kv-val';
+        sentEl.style.color = 'var(--text-muted)';
+      } else {
+        sentEl.style.color = '';
+        const avgSent = t.news.reduce((acc, a) => acc + parseFloat(a.score), 0) / (t.news.length || 1);
+        const sSign = avgSent >= 0 ? '+' : '';
+        if (avgSent > 0.2) {
+          sentEl.textContent = `Bullish (${sSign}${avgSent.toFixed(2)})`;
+          sentEl.className = 'kv-val mono up';
+        } else if (avgSent < -0.2) {
+          sentEl.textContent = `Bearish (${avgSent.toFixed(2)})`;
+          sentEl.className = 'kv-val mono down';
+        } else {
+          sentEl.textContent = `Neutral (${sSign}${avgSent.toFixed(2)})`;
+          sentEl.className = 'kv-val mono flat';
+        }
+      }
+
+      document.getElementById('weightTechBar').style.width = `${m.techWeight}%`;
+      document.getElementById('weightSentBar').style.width = `${m.sentWeight}%`;
+      document.getElementById('weightTechLbl').textContent = `Technical ${m.techWeight}%`;
+      document.getElementById('weightSentLbl').textContent = `Sentiment ${m.sentWeight}%`;
     }
 
     function renderNewsSection() {
@@ -1564,17 +1708,16 @@
 
       const labelMap = { positive: 'Positive', neutral: 'Neutral', negative: 'Negative' };
       articles.forEach(a => {
-        const card = document.createElement('article');
-        card.className = 'news-card';
-        card.innerHTML = `
-          <div class="news-card-top">
-            <span class="news-source"><strong>${a.source}</strong> · ${a.time}</span>
-            <span class="sent-badge ${a.sentiment} mono">${labelMap[a.sentiment]} ${a.score}</span>
+        const item = document.createElement('article');
+        item.className = 'news-item';
+        item.innerHTML = `
+          <div class="news-content">
+            <h3 class="news-headline">${a.headline}</h3>
+            <div class="news-meta">${a.source} · ${a.time}</div>
           </div>
-          <h3 class="news-headline">${a.headline}</h3>
-          <p class="news-excerpt">${a.excerpt}</p>
+          <span class="sent-badge ${a.sentiment} mono">${labelMap[a.sentiment]} ${a.score}</span>
         `;
-        grid.appendChild(card);
+        grid.appendChild(item);
       });
     }
 
