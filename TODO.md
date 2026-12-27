@@ -11,3 +11,10 @@
 
 # Idee
 1. per esperimento far scrivere i pesi del modello direttamente da un LLM di frontiera, ho letto di un paper che sperimentava proprio su questo
+2. nel servizio finale, quando l'utente inserisce il ticker su cui fare la predizione, il servizio testa i vari modelli salvati e fa la predizione utilizzando il modell ocon l'accuracy più alta per quel particolare ticker
+3. escludere dai dataset dati particolari in seguito a notize grosse che il modello non concepisce (banalmente rimuovere salti troppo grossi)
+
+
+# finale
+1. il servizio ogni giorno aggiorna il dataset (se non è già stato aggiornato)
+2. riallena i modelli con il dataset aggiornato una volta alla settimana (oppure pop-up che mostra che il modello selezionato non è stato riallenato quella settimana)
