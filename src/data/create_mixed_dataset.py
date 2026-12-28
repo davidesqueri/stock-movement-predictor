@@ -4,6 +4,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import yfinance as yf
 
 # Ensure the project root is on sys.path so this script can be run from anywhere
 # (e.g. `python3 src/data/create_mixed_dataset.py` OR `cd src/data && python3 create_mixed_dataset.py`)
@@ -13,22 +14,73 @@ if str(REPO_ROOT) not in sys.path:
 
 from src.data.create_dataset import DATASET_DIR, FEATURE_COLS, build_stock_dataset
 
-# Curated pool of 50 large-cap, liquid S&P 500 stocks spread across major sectors
-# (Tech, Finance, Healthcare, Consumer, Energy, Industrials, Telecom).
+# Market & volatility regime features computed once from SPY and ^VIX and merged by Date.
+MARKET_FEATURE_COLS = [
+    "spy_return_5d",
+    "spy_sma_50_ratio",
+    "relative_return_5d",
+    "vix_level",
+    "vix_change_5d",
+]
+
+# Full feature list for the multi-ticker dataset (single-stock + market regime).
+MIXED_FEATURE_COLS = FEATURE_COLS + MARKET_FEATURE_COLS
+
+# Curated pool of 100 large-cap, liquid S&P 500 stocks spread across major sectors
+# (Tech, Finance, Healthcare, Consumer, Energy, Industrials, Utilities, Materials, Telecom).
 # Using a curated list avoids scraping fragility (e.g., Wikipedia HTML changes / 403s)
 # while ensuring sector diversity and reliable Yahoo Finance history since 2020.
 LARGE_CAP_TICKERS = [
-    # Technology
+    # Technology (20)
     "AAPL", "MSFT", "NVDA", "GOOGL", "META", "AVGO", "ORCL", "CRM", "AMD", "ADBE",
-    # Financials
+    "INTC", "CSCO", "QCOM", "TXN", "IBM", "NOW", "INTU", "AMAT", "MU", "LRCX",
+    # Financials (20)
     "JPM", "BAC", "WFC", "GS", "MS", "V", "MA", "BLK", "AXP", "C",
-    # Healthcare
+    "SCHW", "CB", "MMC", "PGR", "ICE", "CME", "USB", "PNC", "TFC", "COF",
+    # Healthcare (20)
     "UNH", "JNJ", "LLY", "ABBV", "MRK", "PFE", "TMO", "ABT", "DHR", "AMGN",
-    # Consumer Discretionary & Staples
+    "BMY", "GILD", "ISRG", "SYK", "MDT", "CI", "CVS", "ELV", "REGN", "VRTX",
+    # Consumer Discretionary & Staples (20)
     "AMZN", "TSLA", "HD", "MCD", "NKE", "COST", "WMT", "PG", "KO", "PEP",
-    # Energy, Industrials & Telecom
+    "LOW", "SBUX", "TGT", "BKNG", "TJX", "PM", "MO", "CL", "MDLZ", "KMB",
+    # Energy, Industrials, Utilities, Materials & Telecom (20)
     "XOM", "CVX", "CAT", "HON", "UPS", "BA", "GE", "LMT", "DIS", "NFLX",
+    "COP", "SLB", "EOG", "DE", "UNP", "RTX", "NEE", "LIN", "VZ", "T",
 ]
+
+
+def _download_close_series(ticker: str, start: str) -> pd.Series:
+    """Download adjusted daily Close series for a market index/ETF with normalized tz-naive Date index."""
+    df = yf.download(ticker, start=start, interval="1d", auto_adjust=True, progress=False)
+    if df is None or df.empty:
+        raise ValueError(f"No historical market data found for '{ticker}' starting from {start}.")
+    if isinstance(df.columns, pd.MultiIndex):
+        df.columns = df.columns.get_level_values(0)
+    close = df["Close"].copy()
+    idx = pd.to_datetime(close.index)
+    if idx.tz is not None:
+        idx = idx.tz_localize(None)
+    close.index = idx.normalize()
+    close.index.name = "Date"
+    return close
+
+
+def _build_market_features(start: str) -> pd.DataFrame:
+    """Compute daily market/volatility regime features from SPY and ^VIX."""
+    spy_close = _download_close_series("SPY", start=start)
+    vix_close = _download_close_series("^VIX", start=start)
+
+    market_df = pd.DataFrame(index=spy_close.index)
+    market_df["spy_return_5d"] = spy_close.pct_change(5)
+    market_df["spy_sma_50_ratio"] = spy_close / spy_close.rolling(50).mean()
+
+    vix_df = pd.DataFrame(index=vix_close.index)
+    vix_df["vix_level"] = vix_close
+    vix_df["vix_change_5d"] = vix_close.pct_change(5)
+
+    market_df = market_df.join(vix_df, how="inner")
+    market_df = market_df.replace([np.inf, -np.inf], np.nan).dropna().reset_index()
+    return market_df
 
 
 def build_mixed_dataset(
@@ -114,10 +166,22 @@ def build_mixed_dataset(
     if not per_ticker_dfs:
         raise ValueError("Failed to download data for any of the selected tickers.")
 
-    # --- 4. Stack all tickers into one table and sort chronologically ---
+    # --- 4. Stack all tickers, merge market/VIX regime features, and sort chronologically ---
     # Moving Date from the index to a normal column makes sorting and slicing
     # across multiple tickers (which share the same Dates) clean and unambiguous.
     combined_df = pd.concat(per_ticker_dfs).reset_index()
+    dates = pd.to_datetime(combined_df["Date"])
+    if dates.dt.tz is not None:
+        dates = dates.dt.tz_localize(None)
+    combined_df["Date"] = dates.dt.normalize()
+
+    # Merge SPY & ^VIX regime features by trading Date (computed once, no leakage).
+    market_df = _build_market_features(start=start)
+    combined_df = combined_df.merge(market_df, on="Date", how="inner")
+    combined_df["relative_return_5d"] = combined_df["return_5d"] - combined_df["spy_return_5d"]
+    combined_df = combined_df.replace([np.inf, -np.inf], np.nan).dropna(subset=MIXED_FEATURE_COLS)
+    if combined_df.empty:
+        raise ValueError("No rows left after merging stock data with SPY/^VIX market features.")
 
     # Sort primarily by Date (oldest -> newest), then by ticker for deterministic order.
     # Because it is sorted by Date, the first 80% of time is at the top and the
@@ -164,8 +228,8 @@ def build_mixed_dataset(
     train_df = combined_df[combined_df["split"] == "train"]
     test_df = combined_df[combined_df["split"] == "test"]
 
-    X_train = train_df[FEATURE_COLS]
-    X_test = test_df[FEATURE_COLS]
+    X_train = train_df[MIXED_FEATURE_COLS]
+    X_test = test_df[MIXED_FEATURE_COLS]
     y_train = train_df[target_col]
     y_test = test_df[target_col]
 

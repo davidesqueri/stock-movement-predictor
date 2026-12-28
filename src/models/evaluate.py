@@ -11,8 +11,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from src.data.create_dataset import DATASET_DIR, FEATURE_COLS
-from src.data.create_mixed_dataset import build_mixed_dataset
+from src.data.create_dataset import DATASET_DIR
+from src.data.create_mixed_dataset import MIXED_FEATURE_COLS, build_mixed_dataset
 
 # Dataset predefinito salvato in dataset/
 DEFAULT_DATASET_PATH = DATASET_DIR / "mixed_50tickers_training_dataset.csv"
@@ -65,9 +65,16 @@ def load_data(
                 f"Ticker '{test_ticker}' non trovato nel dataset. Disponibili: {available}"
             )
 
-    # X = le 12 feature (gli indizi), y = target_up (1 = sale tra 5 giorni, 0 = scende)
-    X_train, y_train = train_df[FEATURE_COLS], train_df["target_up"]
-    X_test, y_test = test_df[FEATURE_COLS], test_df["target_up"]
+    missing_cols = [col for col in MIXED_FEATURE_COLS if col not in df.columns]
+    if missing_cols:
+        raise ValueError(
+            f"Il dataset '{dataset_path}' non contiene le feature {missing_cols}. "
+            "Rigeneralo eseguendo `python3 src/data/create_mixed_dataset.py`."
+        )
+
+    # X = le feature (singolo titolo + regime di mercato SPY/VIX), y = target_up
+    X_train, y_train = train_df[MIXED_FEATURE_COLS], train_df["target_up"]
+    X_test, y_test = test_df[MIXED_FEATURE_COLS], test_df["target_up"]
 
     return X_train, X_test, y_train, y_test
 
