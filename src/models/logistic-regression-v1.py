@@ -35,7 +35,10 @@ def build_model():
 
 def main():
     # Cambia test_ticker=None per testare su tutti i 50 titoli del test set
-    X_train, X_test, y_train, y_test = load_data(test_ticker="AAPL")
+    ticker = input("Inserisci un ticker o premi invio: ")
+    if ticker == "":
+        ticker = None
+    X_train, X_test, y_train, y_test = load_data(test_ticker=ticker)
 
     # Passa --retrain da terminale (oppure cancella il .joblib) per forzare un nuovo training
     force_retrain = "--retrain" in sys.argv
