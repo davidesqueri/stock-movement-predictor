@@ -20,12 +20,14 @@ DEFAULT_DATASET_PATH = DATASET_DIR / "mixed_50tickers_training_dataset.csv"
 # Cartella centrale dove salvare i modelli gia' allenati (.joblib): <repo_root>/trained_models/
 MODELS_DIR = REPO_ROOT / "trained_models"
 
-# Soglie predefinite per trasformare P(up) in un segnale BUY / HOLD / SELL:
-# - p >= BUY_THRESHOLD  -> BUY  (il modello e' abbastanza sicuro che salira')
-# - p <= SELL_THRESHOLD -> SELL (il modello e' abbastanza sicuro che scendera')
-# - valori nel mezzo    -> HOLD (il modello e' incerto, vicino a 0.5)
-BUY_THRESHOLD = 0.55
-SELL_THRESHOLD = 0.45
+# Quantili predefiniti sulla distribuzione di P(up) nel TRAIN per calibrare
+# le soglie BUY / HOLD / SELL in base alla dispersione reale del modello
+# (calcolati SOLO su X_train per evitare data leakage dal test set):
+# - p >= quantile(BUY_QUANTILE)  -> BUY  (top 25% piu' fiduciosi che salira')
+# - p <= quantile(SELL_QUANTILE) -> SELL (bottom 25% piu' fiduciosi che scendera')
+# - valori nel mezzo             -> HOLD (fascia centrale del 50%, piu' incerta)
+SELL_QUANTILE = 0.25
+BUY_QUANTILE = 0.75
 
 
 def load_data(
@@ -70,6 +72,28 @@ def load_data(
     return X_train, X_test, y_train, y_test
 
 
+def calibrate_thresholds(
+    model,
+    X_train: pd.DataFrame,
+    sell_quantile: float = SELL_QUANTILE,
+    buy_quantile: float = BUY_QUANTILE,
+) -> tuple[float, float]:
+    """
+    Calibra le soglie (sell_threshold, buy_threshold) usando i quantili della
+    distribuzione di P(up) calcolata SOLO su X_train (nessun leakage da X_test).
+    """
+    if not (0.0 < sell_quantile < buy_quantile < 1.0):
+        raise ValueError(
+            "Richiesto 0 < sell_quantile < buy_quantile < 1 "
+            f"(ricevuti sell_quantile={sell_quantile}, buy_quantile={buy_quantile})."
+        )
+    train_probs = model.predict_proba(X_train)[:, 1]
+    sell_threshold, buy_threshold = np.quantile(
+        train_probs, [sell_quantile, buy_quantile]
+    )
+    return float(sell_threshold), float(buy_threshold)
+
+
 def evaluate_model(
     model,
     X_train: pd.DataFrame,
@@ -77,8 +101,10 @@ def evaluate_model(
     y_train: pd.Series,
     y_test: pd.Series,
     model_name: str = "Model",
-    buy_threshold: float = BUY_THRESHOLD,
-    sell_threshold: float = SELL_THRESHOLD,
+    buy_threshold: float | None = None,
+    sell_threshold: float | None = None,
+    sell_quantile: float = SELL_QUANTILE,
+    buy_quantile: float = BUY_QUANTILE,
 ):
     """
     Valuta qualsiasi classificatore binario GIA' ALLENATO (con .predict e .predict_proba)
@@ -113,6 +139,16 @@ def evaluate_model(
     # =========================================================================
     # 3. CONVERSIONE IN SEGNALI BUY / HOLD / SELL
     # =========================================================================
+    calibrated = buy_threshold is None or sell_threshold is None
+    if calibrated:
+        cal_sell, cal_buy = calibrate_thresholds(
+            model, X_train, sell_quantile=sell_quantile, buy_quantile=buy_quantile
+        )
+        if sell_threshold is None:
+            sell_threshold = cal_sell
+        if buy_threshold is None:
+            buy_threshold = cal_buy
+
     signals = np.where(
         probs_up >= buy_threshold,
         "BUY",
@@ -122,7 +158,10 @@ def evaluate_model(
     n_buy = int(np.sum(signals == "BUY"))
     n_hold = int(np.sum(signals == "HOLD"))
     n_sell = int(np.sum(signals == "SELL"))
-    print(f"Segnali sul test (soglie SELL<={sell_threshold}, BUY>={buy_threshold}):")
+    threshold_source = "soglie calibrate su train" if calibrated else "soglie"
+    print(
+        f"Segnali sul test ({threshold_source}: SELL<={sell_threshold:.4f}, BUY>={buy_threshold:.4f}):"
+    )
     print(f"  BUY:  {n_buy} ({n_buy / len(signals):.1%})")
     print(f"  HOLD: {n_hold} ({n_hold / len(signals):.1%})")
     print(f"  SELL: {n_sell} ({n_sell / len(signals):.1%})")
@@ -140,6 +179,8 @@ def evaluate_model(
         "accuracy": acc,
         "roc_auc": auc,
         "active_accuracy": active_acc,
+        "buy_threshold": buy_threshold,
+        "sell_threshold": sell_threshold,
         "signals": signals,
         "probs_up": probs_up,
     }
