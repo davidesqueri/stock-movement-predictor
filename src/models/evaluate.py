@@ -15,7 +15,7 @@ from src.data.create_dataset import DATASET_DIR
 from src.data.create_mixed_dataset import MIXED_FEATURE_COLS, build_mixed_dataset
 
 # Dataset predefinito salvato in dataset/
-DEFAULT_DATASET_PATH = DATASET_DIR / "mixed_50tickers_training_dataset.csv"
+DEFAULT_DATASET_PATH = DATASET_DIR / "mixed_100tickers_training_dataset.csv"
 
 # Cartella centrale dove salvare i modelli gia' allenati (.joblib): <repo_root>/trained_models/
 MODELS_DIR = REPO_ROOT / "trained_models"

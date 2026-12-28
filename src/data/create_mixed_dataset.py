@@ -36,7 +36,7 @@ LARGE_CAP_TICKERS = [
     "INTC", "CSCO", "QCOM", "TXN", "IBM", "NOW", "INTU", "AMAT", "MU", "LRCX",
     # Financials (20)
     "JPM", "BAC", "WFC", "GS", "MS", "V", "MA", "BLK", "AXP", "C",
-    "SCHW", "CB", "MMC", "PGR", "ICE", "CME", "USB", "PNC", "TFC", "COF",
+    "SCHW", "CB", "SPGI", "PGR", "ICE", "CME", "USB", "PNC", "TFC", "COF",
     # Healthcare (20)
     "UNH", "JNJ", "LLY", "ABBV", "MRK", "PFE", "TMO", "ABT", "DHR", "AMGN",
     "BMY", "GILD", "ISRG", "SYK", "MDT", "CI", "CVS", "ELV", "REGN", "VRTX",

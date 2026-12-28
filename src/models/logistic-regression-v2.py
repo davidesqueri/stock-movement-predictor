@@ -32,6 +32,11 @@ MANUAL_WEIGHTS = {
     "high_low_pct": 0.01,
     "volume_ratio": 0.02,
     "rsi_14": -0.05,
+    "spy_return_5d": -0.03,
+    "spy_sma_50_ratio": 0.05,
+    "relative_return_5d": -0.04,
+    "vix_level": 0.04,
+    "vix_change_5d": 0.03,
 }
 MANUAL_INTERCEPT = 0.18
 
@@ -48,7 +53,7 @@ def build_model(X_train):
     clf = LogisticRegression(class_weight="balanced", max_iter=1000)
     clf.classes_ = np.array([0, 1])
     clf.n_features_in_ = len(features)
-    clf.coef_ = np.array([[MANUAL_WEIGHTS[f] for f in features]], dtype=np.float64)
+    clf.coef_ = np.array([[MANUAL_WEIGHTS.get(f, 0.0) for f in features]], dtype=np.float64)
     clf.intercept_ = np.array([MANUAL_INTERCEPT], dtype=np.float64)
 
     return make_pipeline(scaler, clf)
