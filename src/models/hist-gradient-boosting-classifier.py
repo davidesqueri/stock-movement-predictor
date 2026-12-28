@@ -33,7 +33,8 @@ def build_model():
         l2_regularization=1.0,
         early_stopping=True,
         n_iter_no_change=15,
-        class_weight="balanced",
+        # class_weight="balanced",
+        class_weight=None,
         random_state=42,
     )
 

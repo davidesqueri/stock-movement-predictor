@@ -31,7 +31,8 @@ def build_model():
         max_depth=6,
         min_samples_leaf=50,
         max_features="sqrt",
-        class_weight="balanced",
+        # class_weight="balanced",
+        class_weight=None,
         random_state=42,
         n_jobs=-1,
     )
