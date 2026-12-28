@@ -11,7 +11,7 @@ DATASET_DIR = Path(__file__).resolve().parents[2] / "dataset"
 # Feature columns used as model inputs (X).
 # Defined once here so single-ticker and multi-ticker builders stay in sync.
 FEATURE_COLS = [
-    "return_1d", "return_5d", "lag_1d", "lag_2d", "lag_3d", "lag_4d",
+    "log_return_1d", "return_5d", "lag_1d", "lag_2d", "lag_3d", "lag_4d",
     "sma_10_ratio", "sma_50_ratio", "volatility_10d",
     "high_low_pct", "volume_ratio", "rsi_14",
 ]
@@ -39,17 +39,18 @@ def build_stock_dataset(ticker: str, start: str = "2020-01-01", horizon: int = 5
         df.columns = df.columns.get_level_values(0)
 
     # 2. Feature Engineering (inputs X)
-    df["return_1d"] = df["Close"].pct_change()
+    close_ratio_1d = df["Close"] / df["Close"].shift(1)
+    df["log_return_1d"] = np.log(close_ratio_1d.where(close_ratio_1d > 0))
     df["return_5d"] = df["Close"].pct_change(5)
-    df["lag_1d"] = df["return_1d"].shift(1)
-    df["lag_2d"] = df["return_1d"].shift(2)
-    df["lag_3d"] = df["return_1d"].shift(3)
-    df["lag_4d"] = df["return_1d"].shift(4)
+    df["lag_1d"] = df["log_return_1d"].shift(1)
+    df["lag_2d"] = df["log_return_1d"].shift(2)
+    df["lag_3d"] = df["log_return_1d"].shift(3)
+    df["lag_4d"] = df["log_return_1d"].shift(4)
 
     df["sma_10_ratio"] = df["Close"] / df["Close"].rolling(10).mean()
     df["sma_50_ratio"] = df["Close"] / df["Close"].rolling(50).mean()
 
-    df["volatility_10d"] = df["return_1d"].rolling(10).std()
+    df["volatility_10d"] = df["log_return_1d"].rolling(10).std()
     df["high_low_pct"] = (df["High"] - df["Low"]) / df["Close"]
     df["volume_ratio"] = df["Volume"] / df["Volume"].rolling(20).mean()
 
@@ -63,8 +64,8 @@ def build_stock_dataset(ticker: str, start: str = "2020-01-01", horizon: int = 5
     df["target_return"] = df["Close"].shift(-horizon) / df["Close"] - 1
     df["target_up"] = (df["target_return"] > 0).astype(int)
 
-    # 4. Drop NaNs and verify enough rows remain
-    df = df.dropna()
+    # 4. Drop NaNs/infs and verify enough rows remain
+    df = df.replace([np.inf, -np.inf], np.nan).dropna()
     if df.empty:
         raise ValueError(
             f"Not enough historical data for '{ticker}' to compute 50-day indicators."
