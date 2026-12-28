@@ -29,7 +29,11 @@ def build_model():
     """
     return make_pipeline(
         StandardScaler(),
-        LogisticRegression(class_weight="balanced", max_iter=1000),
+        LogisticRegression(
+            # class_weight="balanced",
+            class_weight=None,
+            max_iter=1000,
+        ),
     )
 
 
